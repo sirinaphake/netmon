@@ -6,7 +6,7 @@ import asyncio
 import json
 from collections import deque
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
@@ -43,9 +43,11 @@ async def broadcast(payload: dict) -> None:
 
 
 def record_alert(severity: str, source: str, message: str) -> dict:
+    bkk_tz = timezone(timedelta(hours=7))
+    now_bkk = datetime.now(bkk_tz)
     event = {
-        "id": f"{datetime.now().timestamp():.3f}-{source}",
-        "timestamp": datetime.now().strftime("%H:%M:%S"),
+        "id": f"{now_bkk.timestamp():.3f}-{source}",
+        "timestamp": now_bkk.strftime("%H:%M:%S"),
         "severity": severity,  # ok | warn | bad
         "source": source,
         "message": message,

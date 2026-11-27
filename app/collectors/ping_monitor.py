@@ -13,10 +13,10 @@ from datetime import datetime
 TARGETS_FILE = Path(__file__).resolve().parent.parent.parent / "targets.json"
 
 DEFAULT_HOSTS = [
-    {"name": "Google DNS",    "host": "8.8.8.8"},
-    {"name": "Cloudflare",    "host": "1.1.1.1"},
-    {"name": "Google",        "host": "google.com"},
-    {"name": "Local Gateway", "host": "192.168.1.1"},
+    {"name": "Google DNS",     "host": "8.8.8.8"},
+    {"name": "Cloudflare DNS", "host": "1.1.1.1"},
+    {"name": "Quad9 DNS",      "host": "9.9.9.9"},
+    {"name": "Google",         "host": "google.com"},
 ]
 
 
