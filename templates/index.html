@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NetMon — Network Operations Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="13" width="4" height="8" rx="1.2" />
+          <rect x="10" y="8" width="4" height="13" rx="1.2" />
+          <rect x="17" y="3" width="4" height="18" rx="1.2" />
+        </svg>
+        <span class="brand-name">NetMon</span>
+        <span class="brand-sub">Network Operations Console</span>
+      </div>
+
+      <nav class="subnav" aria-label="ไปยังส่วนต่างๆ">
+        <a href="#overview" class="active">ภาพรวม</a>
+        <a href="#monitor">ตรวจสอบเครือข่าย</a>
+        <a href="#connections">การเชื่อมต่อ</a>
+        <a href="#tools">เครื่องมือวินิจฉัย</a>
+      </nav>
+
+      <div class="topbar-right">
+        <span id="hostname" class="meta mono">—</span>
+        <span class="meta-sep"></span>
+        <span id="clock" class="meta mono"></span>
+
+        <button id="pause-btn" class="icon-btn" type="button" title="พักการอัปเดตหน้าจอชั่วคราว">
+          <svg id="pause-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="4" width="4" height="16"></rect>
+            <rect x="14" y="4" width="4" height="16"></rect>
+          </svg>
+          <span id="pause-text">Live</span>
+        </button>
+
+        <button id="theme-toggle" class="icon-btn square" type="button" title="สลับธีมสี" aria-label="สลับธีมสี">
+          <svg id="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <svg id="theme-icon-sun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
+
+        <span id="ws-status" class="status"><i class="status-dot"></i><span id="ws-text">กำลังเชื่อมต่อ</span></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="grid">
+
+    <!-- ═══ 1) ภาพรวม ═══ -->
+    <div id="overview" class="section-title span-12">
+      <h3>ภาพรวม</h3>
+      <p>สถานะของเครื่องและเครือข่ายในตอนนี้</p>
+    </div>
+
+    <section class="panel kpi span-3" id="kpi-online-card">
+      <span class="kpi-label">ปลายทางที่ออนไลน์</span>
+      <b class="kpi-value" id="kpi-online">—</b>
+      <span class="kpi-sub" id="kpi-online-sub">รอผลตรวจสอบ</span>
+    </section>
+    <section class="panel kpi span-3">
+      <span class="kpi-label">การเชื่อมต่อที่เปิดอยู่</span>
+      <b class="kpi-value" id="kpi-conns">—</b>
+      <span class="kpi-sub">TCP / UDP ทั้งหมดบนเครื่องนี้</span>
+    </section>
+    <section class="panel kpi span-3">
+      <span class="kpi-label">การ์ดเครือข่ายที่ใช้งาน</span>
+      <b class="kpi-value" id="kpi-ifaces">—</b>
+      <span class="kpi-sub">ใช้งานอยู่ / ทั้งหมด</span>
+    </section>
+    <section class="panel kpi span-3" id="kpi-alerts-card">
+      <span class="kpi-label">เหตุการณ์ผิดปกติ</span>
+      <b class="kpi-value" id="kpi-alerts">0</b>
+      <span class="kpi-sub" id="kpi-alerts-sub">ยังไม่มีเหตุการณ์</span>
+    </section>
+
+    <section class="panel hero span-8" aria-label="ปริมาณข้อมูลเครือข่าย">
+      <div class="readouts">
+        <div class="readout down">
+          <div class="readout-label"><i class="swatch"></i>ดาวน์โหลด (RX)</div>
+          <div class="readout-value"><b id="download-val">0.00</b><span id="download-unit">Mbps</span></div>
+          <div class="readout-peak">สูงสุด 60 วิ: <span id="download-peak">—</span></div>
+        </div>
+        <div class="readout up">
+          <div class="readout-label"><i class="swatch"></i>อัปโหลด (TX)</div>
+          <div class="readout-value"><b id="upload-val">0.00</b><span id="upload-unit">Mbps</span></div>
+          <div class="readout-peak">สูงสุด 60 วิ: <span id="upload-peak">—</span></div>
+        </div>
+      </div>
+      <div class="hero-chart">
+        <div class="hero-chart-head">
+          <span>ปริมาณทราฟฟิกย้อนหลัง 60 วินาที</span>
+          <span class="hero-legend">
+            <span><i class="dot down"></i>ดาวน์โหลด</span>
+            <span><i class="dot up"></i>อัปโหลด</span>
+          </span>
+        </div>
+        <div class="chart-wrap"><canvas id="bwChart"></canvas></div>
+      </div>
+    </section>
+
+    <section class="panel span-4" aria-label="สถานะเครื่อง">
+      <h2>สถานะเครื่อง</h2>
+      <div class="gauges">
+        <div class="gauge">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle class="g-track" cx="50" cy="50" r="42" />
+            <circle class="g-bar" id="cpu-ring" cx="50" cy="50" r="42" transform="rotate(-90 50 50)" />
+          </svg>
+          <div class="gauge-center"><b id="cpu-val">0</b><small>%</small></div>
+          <div class="gauge-label">CPU</div>
+        </div>
+        <div class="gauge">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle class="g-track" cx="50" cy="50" r="42" />
+            <circle class="g-bar" id="mem-ring" cx="50" cy="50" r="42" transform="rotate(-90 50 50)" />
+          </svg>
+          <div class="gauge-center"><b id="mem-val">0</b><small>%</small></div>
+          <div class="gauge-label">RAM</div>
+        </div>
+      </div>
+
+      <!-- ค่านี้แสดงในการ์ดสรุปด้านบนแล้ว (คงไว้ให้ app.js อัปเดตได้) -->
+      <dl class="facts" hidden>
+        <div>
+          <dt>การเชื่อมต่อที่เปิดอยู่</dt>
+          <dd id="sys-conns">—</dd>
+        </div>
+        <div>
+          <dt>การ์ดเครือข่ายที่ใช้งาน</dt>
+          <dd id="sys-ifaces">—</dd>
+        </div>
+      </dl>
+
+      <div class="disk-section">
+        <div class="disk-head">
+          <span class="disk-label">พื้นที่ดิสก์ระบบ</span>
+          <span id="disk-text" class="disk-pct mono">—</span>
+        </div>
+        <div class="disk-track">
+          <div id="disk-bar" class="disk-fill" style="width:0%"></div>
+        </div>
+        <div id="disk-detail" class="disk-detail">กำลังโหลด…</div>
+      </div>
+    </section>
+
+    <!-- ═══ 2) ตรวจสอบเครือข่าย ═══ -->
+    <div id="monitor" class="section-title span-12">
+      <h3>ตรวจสอบเครือข่าย</h3>
+      <p>ping ปลายทางที่สนใจ และดูเหตุการณ์ผิดปกติ</p>
+    </div>
+
+    <section class="panel span-8" aria-label="ตรวจสอบการเชื่อมต่อ">
+      <div class="panel-head">
+        <h2>ตรวจสอบปลายทาง (ICMP) <span class="hint">ทุก 10 วินาที</span></h2>
+      </div>
+      <form id="target-form" class="inline-add">
+        <input id="target-name" type="text" placeholder="ชื่อเรียก (เช่น Router ชั้น 1)" maxlength="40" />
+        <input id="target-host" type="text" placeholder="IP หรือ Domain (เช่น 192.168.1.1)" required />
+        <button type="submit" class="btn btn-sm">เพิ่มปลายทาง</button>
+      </form>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>ปลายทาง</th>
+              <th>ความหน่วง</th>
+              <th>แนวโน้ม</th>
+              <th>สูญหาย</th>
+              <th>สถานะ</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="ping-tbody">
+            <tr>
+              <td colspan="6" class="empty">กำลังรอผลการตรวจสอบ…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel span-4" aria-label="บันทึกเหตุการณ์">
+      <div class="panel-head">
+        <h2>บันทึกแจ้งเตือน</h2>
+        <button id="clear-alerts-btn" class="btn-link" type="button">ล้างรายการ</button>
+      </div>
+      <div id="alerts-list" class="alerts-list">
+        <p class="empty">ยังไม่มีเหตุการณ์ผิดปกติ</p>
+      </div>
+    </section>
+
+    <!-- ═══ 3) การเชื่อมต่อ ═══ -->
+    <div id="connections" class="section-title span-12">
+      <h3>การเชื่อมต่อ</h3>
+      <p>การ์ดเครือข่าย โปรเซสที่ใช้เน็ตมากสุด และรายการเชื่อมต่อทั้งหมด</p>
+    </div>
+
+    <section class="panel span-6" aria-label="การ์ดเครือข่าย">
+      <h2>การ์ดเครือข่าย</h2>
+      <div id="interfaces-list" class="iface-list">
+        <p class="empty">กำลังโหลด…</p>
+      </div>
+    </section>
+
+    <section class="panel span-6" aria-label="โปรเซส">
+      <h2>โปรเซสที่มีการเชื่อมต่อสูงสุด <span class="hint">5 อันดับแรก</span></h2>
+      <div id="top-proc-list" class="proc-list"><span class="empty">กำลังรอข้อมูล…</span></div>
+    </section>
+
+    <section class="panel span-12" aria-label="การเชื่อมต่อที่เปิดอยู่">
+      <div class="panel-head">
+        <h2>การเชื่อมต่อที่เปิดอยู่ <span id="conn-count" class="count">0</span></h2>
+        <div class="filters">
+          <input id="conn-filter" type="search" placeholder="ค้นหา IP, พอร์ต หรือชื่อโปรเซส"
+            aria-label="ค้นหาการเชื่อมต่อ" />
+          <select id="conn-status" aria-label="กรองตามสถานะ">
+            <option value="">ทุกสถานะ</option>
+            <option value="ESTABLISHED">ESTABLISHED</option>
+            <option value="LISTEN">LISTEN</option>
+            <option value="TIME_WAIT">TIME_WAIT</option>
+          </select>
+          <button id="export-csv-btn" class="btn btn-outline" type="button">ส่งออก CSV</button>
+        </div>
+      </div>
+      <div class="table-scroll tall">
+        <table>
+          <thead>
+            <tr>
+              <th>โปรโตคอล</th>
+              <th>ต้นทาง</th>
+              <th>ปลายทาง</th>
+              <th>สถานะ</th>
+              <th>โปรเซส</th>
+            </tr>
+          </thead>
+          <tbody id="conn-tbody">
+            <tr>
+              <td colspan="5" class="empty">กำลังรอข้อมูล…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ═══ 4) เครื่องมือวินิจฉัย ═══ -->
+    <div id="tools" class="section-title span-12">
+      <h3>เครื่องมือวินิจฉัย</h3>
+      <p>สแกนพอร์ต ตรวจ DNS และติดตามเส้นทางแพ็กเก็ต</p>
+    </div>
+
+    <section class="panel span-12" aria-label="เครื่องมือวินิจฉัยเครือข่าย">
+      <div class="panel-head">
+        <h2>เลือกเครื่องมือ</h2>
+        <div class="tabs" role="tablist">
+          <button class="tab active" type="button" data-tab="scan">Port Scanner</button>
+          <button class="tab" type="button" data-tab="dns">DNS Lookup</button>
+          <button class="tab" type="button" data-tab="trace">Traceroute</button>
+        </div>
+      </div>
+
+      <div id="tab-scan" class="tab-pane active">
+        <p class="note">สแกนพอร์ต TCP เพื่อตรวจสอบบริการที่เปิดใช้งานบนเครื่องหรือช่วง IP ในเครือข่ายของคุณ</p>
+        <div class="scan-forms">
+          <form class="scan-form" id="host-form">
+            <label for="scan-host-input">สแกนเครื่องเดียว</label>
+            <div class="row">
+              <input id="scan-host-input" type="text" placeholder="เช่น 192.168.1.1 หรือ localhost"
+                autocomplete="off" />
+              <button id="scan-host-btn" type="submit" class="btn">สแกน</button>
+            </div>
+          </form>
+          <form class="scan-form" id="net-form">
+            <label for="scan-net-input">ค้นหาอุปกรณ์ในช่วง IP</label>
+            <div class="row">
+              <input id="scan-net-input" type="text" placeholder="เช่น 192.168.1" autocomplete="off" />
+              <input id="scan-start" class="num" type="number" value="1" min="1" max="254" aria-label="เริ่มที่" />
+              <span class="dash">ถึง</span>
+              <input id="scan-end" class="num" type="number" value="20" min="1" max="254" aria-label="สิ้นสุดที่" />
+              <button id="scan-net-btn" type="submit" class="btn">สแกน</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div id="tab-dns" class="tab-pane">
+        <p class="note">แปลงชื่อโดเมนเป็น IPv4/IPv6 (A/AAAA) และตรวจสอบ Reverse DNS (PTR)</p>
+        <form class="scan-form" id="dns-form">
+          <div class="row">
+            <input id="dns-input" type="text" placeholder="เช่น google.com, cloudflare.com หรือ 8.8.8.8"
+              autocomplete="off" />
+            <button id="dns-btn" type="submit" class="btn">ตรวจสอบ DNS</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="tab-trace" class="tab-pane">
+        <p class="note">ติดตามเส้นทางของแพ็กเก็ตทีละ Hop ไปยังปลายทาง (สูงสุด 15 Hops)</p>
+        <form class="scan-form" id="trace-form">
+          <div class="row">
+            <input id="trace-input" type="text" placeholder="เช่น 1.1.1.1 หรือ google.com" autocomplete="off" />
+            <button id="trace-btn" type="submit" class="btn">เริ่ม Traceroute</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="tool-results" class="scan-out">
+        <p class="empty">เลือกเครื่องมือด้านบนแล้วกดรันเพื่อดูผลลัพธ์</p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>NetMon v1.2 · FastAPI, WebSocket, psutil, Chart.js</footer>
+
+  <script src="/static/js/app.js"></script>
+  <script src="/static/js/kpi.js"></script>
+</body>
+
+</html>
